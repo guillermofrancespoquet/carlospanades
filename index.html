@@ -123,6 +123,7 @@
   .pn-shop-item.done .pn-shop-item-name { text-decoration: line-through; color: var(--g400); }
   .pn-shop-item-name { font-size: 13px; font-weight: 500; color: var(--g900); }
   .pn-shop-item-qty { font-size: 12px; font-weight: 500; color: var(--g500); white-space: nowrap; text-align: right; }
+  @media (max-width: 520px) { .pn-shop-item-qty { white-space: normal; max-width: 55%; } }
 
   /* ── INGREDIENTES ENCAPSULADOS EN COMIDAS ── */
   .pn-ing-list { display: flex; flex-wrap: wrap; gap: 5px; margin-bottom: 8px; }
@@ -166,7 +167,21 @@
   .pn-day-btn { border-radius: 8px; }
   .pn-day-btn:hover, .pn-shop-btn:hover { background: var(--t50); }
   .pn-day-btn.active { background: var(--t900); color: #fff; border-color: var(--t900); }
-  .pn-week-hint { font-size: 12px; color: var(--g500); margin: -.5rem 0 0; line-height: 1.5; }
+  .pn-weeks { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: .85rem; }
+  .pn-week-btn { display: flex; flex-direction: column; align-items: flex-start; gap: 8px; width: 100%; min-height: 96px; padding: 14px;  text-align: left; font-family: var(--f); color: var(--g700); background: var(--sf); border: .5px solid var(--bdm); border-radius: 16px; box-shadow: 0 2px 10px rgba(4,52,44,.05); cursor: pointer; transition: background .15s, border-color .15s, box-shadow .15s; -webkit-tap-highlight-color: transparent; }
+  .pn-week-btn:hover { background: var(--t50); }
+  .pn-week-tag { flex: none; width: 32px; height: 32px; border-radius: 50%; display: grid; place-items: center; font-size: 15px; font-weight: 700; background: var(--t50); color: var(--t800); }
+  .pn-week-txt { display: flex; flex-direction: column; min-width: 0; line-height: 1.3; }
+  .pn-week-txt strong { font-size: 14px; font-weight: 600; color: var(--g900); }
+  .pn-week-txt small { font-size: 12px; color: var(--g500); }
+  .pn-week-btn.active { background: var(--t900); border-color: var(--t900); box-shadow: 0 4px 14px rgba(4,52,44,.22); }
+  .pn-week-btn.active:hover { background: var(--t800); }
+  .pn-week-btn.active .pn-week-tag { background: #fff; color: var(--t900); }
+  .pn-week-btn.active .pn-week-txt strong { color: #fff; }
+  .pn-week-btn.active .pn-week-txt small { color: rgba(255,255,255,.8); }
+  .pn-week-hint { font-size: 12px; color: var(--g500); margin: 0; line-height: 1.5; }
+  @media (max-width: 359px) { .pn-weeks { grid-template-columns: 1fr; } }
+  @media (min-width: 720px) { .pn-week-btn { flex-direction: row; align-items: center; min-height: 72px; padding: 14px 20px; gap: 14px; } .pn-week-tag { width: 38px; height: 38px; font-size: 16px; } .pn-week-txt strong { font-size: 15px; } .pn-week-txt small { font-size: 13px; } .pn-week-hint { font-size: 13px; } }
   .pn-shop-btn.active { background: var(--t900); color: #fff; border-color: var(--t900); }
   .pn-shop-btn.active.cat-prot  { background: var(--t50);  border-color: var(--t100);   color: var(--t800); }
   .pn-shop-btn.active.cat-carb  { background: var(--gold-50); border-color: var(--pill-au); color: var(--gold-dk); }
@@ -251,8 +266,8 @@
 
 <div style="margin-top:2.5rem;">
   <div class="section-label">Tu semana</div>
-  <div class="pn-days" id="weekTabs" role="group" aria-label="Elige la semana según el día del partido"></div>
-  <p class="pn-week-hint">Elige la semana según juegues el sábado o el domingo. El menú, la tabla semanal y la lista de compra cambian con tu elección, y la app recuerda la última que elegiste.</p>
+  <div class="pn-weeks" id="weekTabs" role="group" aria-label="Elige la semana según el día del partido"></div>
+  <p class="pn-week-hint">Elige según juegues el sábado o el domingo. El menú, la tabla semanal y la lista de compra cambian con tu elección, y recordamos la última que elegiste.</p>
 </div>
 
 <div id="printArea" style="margin-top:2.5rem;margin-bottom:2rem">
@@ -558,9 +573,9 @@ const shopB = [
 ];
 
 const weeks = {
-  dom: { tab: "Semana A · Partido el domingo", title: "Semana A (partido el domingo)", days: daysA, shop: shopA,
+  dom: { tab: "Semana A · Partido el domingo", letter: "A", name: "Partido el domingo", sub: "Entreno sábado 9:30h", title: "Semana A (partido el domingo)", days: daysA, shop: shopA,
          note: "* Semana A: entreno L, X, J a las 19h + entreno S por la mañana (9:30h) + partido D por la tarde." },
-  sab: { tab: "Semana B · Partido el sábado", title: "Semana B (partido el sábado)", days: daysB, shop: shopB,
+  sab: { tab: "Semana B · Partido el sábado", letter: "B", name: "Partido el sábado", sub: "Domingo recuperación", title: "Semana B (partido el sábado)", days: daysB, shop: shopB,
          note: "* Semana B: entreno L, X, J a las 19h + entreno suave V a las 19h + partido S por la tarde (hora orientativa) + domingo de recuperación." }
 };
 let weekKey = "dom";
@@ -701,10 +716,13 @@ function buildWeekTabs() {
   const container = document.getElementById("weekTabs");
   container.innerHTML = "";
   Object.keys(weeks).forEach(key => {
+    const w = weeks[key];
     const btn = document.createElement("button");
-    btn.className = "pn-day-btn" + (key === weekKey ? " active" : "");
-    btn.textContent = weeks[key].tab;
+    btn.type = "button";
+    btn.className = "pn-week-btn" + (key === weekKey ? " active" : "");
     btn.setAttribute("aria-pressed", key === weekKey ? "true" : "false");
+    btn.setAttribute("aria-label", w.tab);
+    btn.innerHTML = `<span class="pn-week-tag" aria-hidden="true">${w.letter}</span><span class="pn-week-txt"><strong>${w.name}</strong><small>${w.sub}</small></span>`;
     btn.onclick = () => setWeek(key);
     container.appendChild(btn);
   });
